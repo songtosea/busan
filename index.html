@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>부산 스마트 가이드: 해산물 & 카페 투어</title>
+  
+  <!-- FontAwesome for Premium Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Google Fonts: Noto Sans KR, Montserrat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+  <!-- App Shell -->
+  <div class="app-container">
+    
+    <!-- Sidebar Control Panel -->
+    <aside class="sidebar" id="sidebar">
+      <header class="sidebar-header">
+        <div class="brand">
+          <i class="fa-solid fa-compass brand-icon"></i>
+          <h1>BUSAN <span class="accent-text">TOUR</span></h1>
+        </div>
+        <button id="theme-toggle" class="icon-btn" aria-label="테마 전환" title="라이트/다크 모드 전환">
+          <i class="fa-solid fa-sun icon-sun"></i>
+          <i class="fa-solid fa-moon icon-moon"></i>
+        </button>
+      </header>
+
+      <!-- Day Tabs Switcher -->
+      <div class="tabs-container">
+        <button class="tab-btn active" id="tab-day1" data-day="1">
+          <i class="fa-solid fa-shrimp"></i>
+          <span>1일차: 해산물</span>
+        </button>
+        <button class="tab-btn" id="tab-day2" data-day="2">
+          <i class="fa-solid fa-mug-hot"></i>
+          <span>2일차: 카페</span>
+        </button>
+      </div>
+
+      <!-- Spot List Wrapper -->
+      <div class="list-section">
+        <div class="list-header">
+          <h2 id="list-title">Day 1 해산물 코스</h2>
+          <span class="spot-count" id="spot-count">0개 장소</span>
+        </div>
+        
+        <!-- Interactive Spot List -->
+        <div class="spot-list" id="spot-list">
+          <!-- Dynamic List Items will be injected here -->
+        </div>
+      </div>
+
+      <!-- Quick Actions / User Custom Feature -->
+      <div class="sidebar-footer">
+        <button id="add-mode-toggle" class="btn btn-secondary">
+          <i class="fa-solid fa-map-pin"></i>
+          <span>지도에 나만의 핀 추가</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Map View Area -->
+    <main class="map-view">
+      <!-- Leaflet Map Container -->
+      <div id="map"></div>
+
+      <!-- Click to Add Instruction Floating Overlay -->
+      <div id="add-instruction" class="floating-alert hidden">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>추가할 위치의 지도를 마우스로 클릭해 주세요.</span>
+        <button id="cancel-add-btn" class="close-alert-btn">&times;</button>
+      </div>
+
+      <!-- Detail Info Overlay Card -->
+      <div id="detail-card" class="detail-card hidden">
+        <button class="close-card-btn" id="close-detail-btn" aria-label="닫기">&times;</button>
+        <div class="card-hero" id="card-hero-img" style="background-image: url('https://images.unsplash.com/photo-1599839575945-a9e5af0c3fa5?q=80&w=600');">
+          <span class="day-badge" id="card-day-badge">Day 1</span>
+        </div>
+        <div class="card-body">
+          <div class="card-meta">
+            <span class="category-tag" id="card-category">수산시장</span>
+            <span class="rating" id="card-rating"><i class="fa-solid fa-star"></i> 4.8</span>
+          </div>
+          <h3 id="card-title">자갈치시장</h3>
+          <p class="card-desc" id="card-desc">부산을 대표하는 최대 수산시장으로, 싱싱한 활어회와 다양한 해산물 요리를 바다 냄새 물씬 풍기는 분위기 속에서 즐길 수 있습니다.</p>
+          
+          <div class="card-info-grid">
+            <div class="info-item">
+              <i class="fa-solid fa-utensils"></i>
+              <div>
+                <span class="info-label">대표 메뉴/추천</span>
+                <span class="info-value" id="card-menu">생선구이 백반, 활어회</span>
+              </div>
+            </div>
+            <div class="info-item">
+              <i class="fa-solid fa-location-dot"></i>
+              <div>
+                <span class="info-label">주소</span>
+                <span class="info-value" id="card-address">부산 중구 자갈치해안로 52</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Add Custom Spot Modal -->
+  <div id="add-spot-modal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>나만의 부산 핫플레이스 추가</h3>
+        <button id="close-modal-btn" class="close-modal">&times;</button>
+      </div>
+      <form id="add-spot-form" class="modal-body">
+        <input type="hidden" id="new-lat">
+        <input type="hidden" id="new-lng">
+        
+        <div class="form-group">
+          <label>추가할 일정 선택</label>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="new-day" value="1" checked> 1일차 (해산물)
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="new-day" value="2"> 2일차 (카페)
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="new-name">장소명</label>
+          <input type="text" id="new-name" required placeholder="예: 해운대 해성막창">
+        </div>
+
+        <div class="form-group">
+          <label for="new-category">업종/태그</label>
+          <input type="text" id="new-category" required placeholder="예: 조개구이, 감성카페, 회">
+        </div>
+
+        <div class="form-group">
+          <label for="new-menu">추천 메뉴</label>
+          <input type="text" id="new-menu" required placeholder="예: 대게구이, 아인슈페너">
+        </div>
+
+        <div class="form-group">
+          <label for="new-desc">한줄평 / 간단 메모</label>
+          <textarea id="new-desc" rows="3" required placeholder="이곳에 대한 간략한 설명이나 방문 팁을 남겨주세요."></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="btn-cancel-modal" class="btn btn-secondary">취소</button>
+          <button type="submit" class="btn btn-primary">등록하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Application JS -->
+  <script src="app.js"></script>
+</body>
+</html>
